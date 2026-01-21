@@ -1,0 +1,427 @@
+###############Run this in cluster
+
+salloc -N 1 -n 2 --mem-per-cpu=5gb -t 4:00:00
+
+
+#for a bit more intense work
+salloc -N 1 -n 4 --mem-per-cpu=8gb -t 6:00:00
+
+ssh -Y jmm9413@submit.hpc.psu.edu
+
+#####################################
+export PATH=$PATH:~/scratch/tools/mirdeep2/bin
+
+######################################
+
+Collect data from the storage
+#!/bin/bash
+
+src="/storage/group/jlr54/default/Sultan_Asad_2022/Wolbachia-culex tarsalis Cell line data/CT-wolbachia small RNA seq data/Small RNA seq data from NYU"
+dst="/scratch/jmm9413/virome/reads"
+
+mkdir -p "$dst"
+
+# --- CT ---
+cp "$src/CT-RM-1_S10_L002_R1_001.fastq.gz" "$dst/CT-1.fastq.gz"
+cp "$src/CT-RM-2_S11_L002_R1_001.fastq.gz" "$dst/CT-2.fastq.gz"
+cp "$src/CT-RM-3_S12_L002_R1_001.fastq.gz" "$dst/CT-3.fastq.gz"
+
+# --- CT-wAlbB ---
+cp "$src/CT-wAlbB-RM-1_S13_L002_R1_001.fastq.gz" "$dst/CT-wAlbB-1.fastq.gz"
+cp "$src/CT-wAlbB-RM-2_S14_L002_R1_001.fastq.gz" "$dst/CT-wAlbB-2.fastq.gz"
+cp "$src/CT-wAlbB-RM-3_S15_L002_R1_001.fastq.gz" "$dst/CT-wAlbB-3.fastq.gz"
+
+# --- CT-wMel ---
+cp "$src/CT-wMel-RM-1_S16_L002_R1_001.fastq.gz" "$dst/CT-wMel-1.fastq.gz"
+cp "$src/CT-wMel-RM-2_S17_L002_R1_001.fastq.gz" "$dst/CT-wMel-2.fastq.gz"
+cp "$src/CT-wMel-RM-3_S18_L002_R1_001.fastq.gz" "$dst/CT-wMel-3.fastq.gz"
+
+#############copied the refs directory and Makefile from The collaboration with Gerard (archival data in group)
+
+###############qc to test the adaptors
+
+fastqc -o ../ CT-1.fastq.gz
+
+make the file samples.txt
+
+CT-1
+CT-2
+CT-3
+CT-wAlbB-1
+CT-wAlbB-2
+CT-wAlbB-3
+CT-wMel-1
+CT-wMel-2
+CT-wMel-3
+
+##############Command to modify for unix 
+
+dos2unix
+
+#####Trim the libraries and QC
+Used the 
+sbatch trim_make.sh
+Or used trim2.make.sh for trim_galore since fastp wasnt changing the length of the reads
+
+
+cat samples.txt | parallel --lb make qc_trim SRR={}
+
+make trim SRR=CT-1
+make trim SRR=CT-2
+make trim SRR=CT-3
+make trim SRR=CT-wAlbB-1
+make trim SRR=CT-wAlbB-2
+make trim SRR=CT-wAlbB-3
+make trim SRR=CT-wMel-1
+make trim SRR=CT-wMel-2
+make trim SRR=CT-wMel-3
+
+Now do the qc 
+qc_trim
+cat samples.txt | parallel --lb make qc_trim SRR={}
+
+#### Index the reference genome
+It was already indexed from the folder. See previous readme from jovana and gerard for more info
+
+cp -r /storage/home/jmm9413/work/Blasting/refs/refs_culex_tarsalis /scratch/jmm9413/virome
+
+##################I used this
+cp -r /storage/group/jlr54/default/Jaime_Manzano/Virome2/refs/refs_culex_tarsalis /scratch/jmm9413/virome/refs
+
+#################Also, got the kraken database as well from it 
+
+cp -r /storage/group/jlr54/default/Jaime_Manzano/Virome2/refs/bact_database /scratch/jmm9413/virome/refs
+
+
+#####Align the libraries to reference genome. Need to specify each genome for each time I run the script
+sbatch align_make.sh
+
+###### Now aligned with kraken using the kraken2 script with sbatch 
+
+
+##########################New contig assembly workflow using the makefile.
+
+######Use virome env!!!!!
+cat samples.txt | parallel --lb make velvet SRR={}
+cat samples.txt | parallel --lb make spades SRR={}
+
+
+######Use cdhit env
+cat samples.txt | parallel --lb make combine_contigs SRR={}
+
+###Then keep the contigs of 200 or more using bioinfo env
+
+cat samples.txt | parallel --lb make split SRR={}
+
+### I ran the blast pipeline to change the names of the contigs to their closest blast hit 
+
+
+###THEN 
+
+################### I moved the content of the folder to a new one callled renamed_contigs
+
+Now align the reads to the contigs. Since there are contigs longer than 200bp in all the samples, I will use the samples.txt, instead of samples_200.txt
+
+cat samples.txt | parallel --lb make profile200 SRR={}
+
+####And split the contigs!
+cat samples.txt | parallel --lb make split_sam200 SRR={}
+
+#####Split bams
+cat samples.txt | parallel --lb make split_bam SRR={}
+
+
+##################Copy the plotGeralDistributionPerBaseByReads.pl from the stats folder in the original study (Jasons back up). Make a copy in the current stats folder
+####Actually, copy all These
+calcDensityPerBase.pl  
+calcDistributionPerBaseSumStrand_publication.R  
+calcDistributionPerBase_publication.R  
+calcDistributionPerBase_publication_zoom_piRNAs.R  
+plotGeralDistributionPerBaseByReads.pl  
+test_bioperl.pl
+
+####Also copy the most current makefile there. 
+
+#####Use this script to get the profiles 
+#############Activate stats env
+conda activate /storage/home/jmm9413/micromamba/envs/stats
+
+ls ../sam200/CT-1/ | parallel --lb make -f ../Makefile stats200 SRR=CT-1 CONT200={}
+ls ../sam200/CT-2/ | parallel --lb make -f ../Makefile stats200 SRR=CT-2 CONT200={}
+ls ../sam200/CT-3/ | parallel --lb make -f ../Makefile stats200 SRR=CT-3 CONT200={}
+
+ls ../sam200/CT-wAlbB-1/ | parallel --lb make -f ../Makefile stats200 SRR=CT-wAlbB-1 CONT200={}
+ls ../sam200/CT-wAlbB-2/ | parallel --lb make -f ../Makefile stats200 SRR=CT-wAlbB-2 CONT200={}
+ls ../sam200/CT-wAlbB-3/ | parallel --lb make -f ../Makefile stats200 SRR=CT-wAlbB-3 CONT200={}
+
+ls ../sam200/CT-wMel-1/ | parallel --lb make -f ../Makefile stats200 SRR=CT-wMel-1 CONT200={}
+ls ../sam200/CT-wMel-2/ | parallel --lb make -f ../Makefile stats200 SRR=CT-wMel-2 CONT200={}
+ls ../sam200/CT-wMel-3/ | parallel --lb make -f ../Makefile stats200 SRR=CT-wMel-3 CONT200={}
+
+
+####copy profiles in pdf into a profiles folder
+
+mkdir -p profiles
+cp /scratch/jmm9413/virome/stats/sam200/*/*distribution_by_reads.pdf /scratch/jmm9413/virome/profiles/
+
+### In the folder profiles, use 
+
+ls *.pdf > profiles.csv
+
+To create a csv file with a list of them. The idea is to facilitate selection.
+
+#####I need to have a file with all contigs. Go to renamed_contigs directory and use
+cat *_renamed.fasta > renamed_contigs.fasta
+
+###Now I download it and place it in the profiles folder of my desktop windows
+
+####Processed the contigs using R (in the profiles folder in windows) I moved the product document (curated_contigs.fasta) to the virome directory
+####Now I proceed with cd-hit to remove redundancy
+
+####Need cdhit env 
+conda activate cdhit 
+
+cd-hit -i curated_contigs.fasta -o non_redundant_contigs.fasta -c 0.90 -aS 0.90
+
+
+Result: 
+jmm9413@p-sc-2369 ~/scratch/virome
+$ seqkit stats curated_contigs.fasta non_redundant_contigs.fasta
+file                         format  type  num_seqs  sum_len  min_len  avg_len  max_len
+curated_contigs.fasta        FASTA   DNA        150   55,825      200    372.2      991
+non_redundant_contigs.fasta  FASTA   DNA         73   28,000      200    383.6      991
+
+#############Now I have to do the coocurrence graphs 
+
+#Need to create an build first 
+bowtie2-build non_redundant_contigs.fasta non_redundant_contigs.fasta
+
+
+Now I need to map all my reads to them 
+
+cat samples.txt | parallel --lb make coocurrence SRR={}
+
+
+#######################Now I need to count the mapped reads. But I need to create an annotation file from my contigs for that
+
+seqkit fx2tab -l -n -i non_redundant_contigs.fasta > contig_lengths.txt
+
+awk 'BEGIN {OFS="\t"} {print $1, ".", "contig", 1, $2, ".", "+", ".", "gene_id \"" $1 "\";"}' contig_lengths.txt > non_redundant_contigs.gtf
+
+############Use with stats environment (will count the reads)
+conda activate /storage/home/jmm9413/micromamba/envs/stats
+###############Use bioinfo instead 
+featureCounts -F GTF -t contig -a non_redundant_contigs.gtf -o counts.txt co_sam/co_bam/CT-1.bam co_sam/co_bam/CT-2.bam co_sam/co_bam/CT-3.bam co_sam/co_bam/CT-wAlbB-1.bam co_sam/co_bam/CT-wAlbB-2.bam co_sam/co_bam/CT-wAlbB-3.bam co_sam/co_bam/CT-wMel-1.bam co_sam/co_bam/CT-wMel-2.bam co_sam/co_bam/CT-wMel-3.bam
+
+####Then I downloaded the counts files and used the RPKM R script
+
+This are the samples used for each group of contigs 
+
+cluster_1 -> all 
+cluster_2 -> all 
+cluster_3 -> all but CT-wMel-1.bam 
+cluster_4 -> all
+cluster_5 -> all 
+
+###################Take the contig cluster files and place them along with the Makefile into NA_ba directory 
+
+##############In case I forgot to run (for instance, when I previously did the contig assembly). I have to use this 
+
+cat samples.txt | parallel --lb make filtering SRR={}
+make cluster_all
+
+Now I need to combine the output files from clusters and use cd-hit on them.
+
+Then remove contigs shorter than 300.
+
+Use this in virome folder
+cat extended_contigs/*/contigs.fasta > final_contigs/contigs.fasta
+
+then use cd-hit
+
+cd-hit-est -i final_contigs/contigs.fasta -o final_contigs/contigs2.fasta -c 0.95 -n 10
+
+###Finally, reduce the number of the contigs to only the ones with >200 bp
+####Use bioinfo environment 
+
+seqtk seq -L 200 final_contigs/contigs2.fasta > final_contigs/contigs_final.fasta
+
+###sort them by size
+seqkit sort -l -r final_contigs/contigs_final.fasta > final_contigs/contigs_final_sorted.fasta 
+
+
+#########Viruses selected from the blast results
+
+Calbertado virus isolate CALper polyprotein gene    KX669689.1  CALper isolate
+Culex narnavirus 1 strain CxNV1                      MK628543.1 Reference genome
+American nodavirus pp9ad                    ##It most likely is Flock house virus
+phasivirus phasiense isolate 19-7282-1      L 	NC_038262.1  M 	NC_038261.1   S    	NC_038263.1     Reference genome
+Anopheles gambiae densonucleosis virus          NC_011317.1              Reference genome
+Flock house virus isolate IP-VIA-022011      ##segment 1 and 2  NC_004146.1   	NC_004144.1   Reference genome
+Culex pipiens pallens densovirus strain JZ-16  #########It is anopheles gambiae densonucleosis virus 
+
+#######################Recover files from oldscratch
+
+
+cp -r /oldscratch/jmm9413/virome /scratch/jmm9413
+
+wget -O refs/Wuhan_Mosquito_Virus_6.fa.gz https://ftp.ncbi.nlm.nih.gov/genomes/all/GCA/031/525/425/GCA_031525425.1_ASM3152542v1/GCA_031525425.1_ASM3152542v1_genomic.fna.gz
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+####New align with shortstack ?? It is special for sRNA handling. It will be connected to miRDeep2. 
+
+I will try to Install pear, shortstack and miRDeep2 in virome env
+
+
+conda install bioconda::pear
+conda install bioconda::shortstack
+conda install bioconda::mirdeep2
+
+Now do the merging of the files, using the files gotten with trim2.
+
+make pear SRR=CT-1
+
+make align SRR= ACC=refs_culex_tarsalis/Culex_tarsalis
+
+
+make trim2 SRR=CT-1
+
+So, CT-1_R1.fastq.gz is corrupted. From now on I will only use R2 from this sample for the analyses 
+Ran the pear makefile for merging R1 and R2. In the case of CT-1, I kept the R2 since R1 was corrupted. I changed the name to R2 for more smooth analyses.
+
+I have to install miRDeep2 manually from the github site
+
+make col SRR=CTA2
+
+########################################################Use this everytime I wanna use the miRDee2 scripts 
+
+export PATH=$PATH:~/scratch/tools/mirdeep2/bin
+
+This wont be possible in the Makefile. So lets do it manually 
+
+CT-1                   CTA
+CT-2                   CTB
+CT-3                   CT3
+CT-wAlbB-1             WAA
+CT-wAlbB-2             WAB
+CT-wAlbB-3             WAC
+CT-wMel-1              MEA
+CT-wMel-2              MEB
+CT-wMel-3              MEC
+
+############Processing fastq into .fa 
+
+seqkit fq2fa CT-1.assembled.fastq -o CT-1.fa
+seqkit fq2fa CT-2.assembled.fastq -o CT-2.fa
+seqkit fq2fa CT-3.assembled.fastq -o CT-3.fa
+seqkit fq2fa CT-wAlbB-1.assembled.fastq -o CT-wAlbB-1.fa
+seqkit fq2fa CT-wAlbB-2.assembled.fastq -o CT-wAlbB-2.fa
+seqkit fq2fa CT-wAlbB-3.assembled.fastq -o CT-wAlbB-3.fa
+seqkit fq2fa CT-wMel-1.assembled.fastq -o CT-wMel-1.fa
+seqkit fq2fa CT-wMel-2.assembled.fastq -o CT-wMel-2.fa
+seqkit fq2fa CT-wMel-3.assembled.fastq -o CT-wMel-3.fa
+
+
+
+It has to be used in the merged_reads directory 
+
+collapse_reads_md.pl CT-2.fa CTB > CT-2.merged.fa
+
+collapse_reads_md.pl CT-1.fa CTA > CT-1.merged.fa
+collapse_reads_md.pl CT-2.fa CTB > CT-2.merged.fa
+collapse_reads_md.pl CT-3.fa CT3 > CT-3.merged.fa
+collapse_reads_md.pl CT-wAlbB-1.fa WAA > CT-wAlbB-1.merged.fa
+collapse_reads_md.pl CT-wAlbB-2.fa WAB > CT-wAlbB-2.merged.fa
+collapse_reads_md.pl CT-wAlbB-3.fa WAC > CT-wAlbB-3.merged.fa
+collapse_reads_md.pl CT-wMel-1.fa MEA > CT-wMel-1.merged.fa
+collapse_reads_md.pl CT-wMel-2.fa MEB > CT-wMel-2.merged.fa
+collapse_reads_md.pl CT-wMel-3.fa MEC > CT-wMel-3.merged.fa
+
+###First build the index with bowtie (in the refs directory)
+bowtie2-build Culex_tarsalis.fa Culex_tarsalis
+
+
+###Then map. Do not use the makefile
+####Mapper doesnt accept reads smaller than 17bp. Make sure to clean them.
+
+mapper.pl CT-2.merged.fa -c -j -p ../refs/Culex_tarsalis_clean -t ../arf/CT-2.arf
+
+mapper.pl CT-1.merged.fa -c -j -p ../refs/Culex_tarsalis_clean -t ../arf/CT-1.arf
+mapper.pl CT-2.merged.fa -c -j -p ../refs/Culex_tarsalis_clean -t ../arf/CT-2.arf
+mapper.pl CT-3.merged.fa -c -j -p ../refs/Culex_tarsalis_clean -t ../arf/CT-3.arf
+mapper.pl CT-wAlbB-1.merged.fa -c -j -p ../refs/Culex_tarsalis_clean -t ../arf/CT-wAlbB-1.arf
+mapper.pl CT-wAlbB-2.merged.fa -c -j -p ../refs/Culex_tarsalis_clean -t ../arf/CT-wAlbB-2.arf
+mapper.pl CT-wAlbB-3.merged.fa -c -j -p ../refs/Culex_tarsalis_clean -t ../arf/CT-wAlbB-3.arf
+mapper.pl CT-wMel-1.merged.fa -c -j -p ../refs/Culex_tarsalis_clean -t ../arf/CT-wMel-1.arf
+mapper.pl CT-wMel-2.merged.fa -c -j -p ../refs/Culex_tarsalis_clean -t ../arf/CT-wMel-2.arf
+mapper.pl CT-wMel-3.merged.fa -c -j -p ../refs/Culex_tarsalis_clean -t ../arf/CT-wMel-3.arf
+
+
+#Download ref hairpins and miRNA from miRbase 
+
+wget ftp://mirbase.org/pub/mirbase/CURRENT/mature.fa.gz
+wget ftp://mirbase.org/pub/mirbase/CURRENT/hairpin.fa.gz
+gunzip mature.fa.gz
+gunzip hairpin.fa.gz
+
+
+miRDeep2.pl ../merged_reads/CT-2.merged.fa Culex_tarsalis_clean.fa ../arf/CT-2.arf ../refs/mature_cqu.fa ../refs/mature.fa ../refs/hairpin_cqu.fa -t cta > ../mirna/CT-2_mirdeep2.log 2>&1
+
+
+I have to clean the fasta files. only one word in the ehader is allowed.!!!!
+
+sed 's/^\(>[^ ]*\).*/\1/' ../refs/hairpin_cqu.fa > ../refs/hairpin_cqu_clean.fa
+sed 's/^\(>[^ ]*\).*/\1/' ../refs/hairpin.fa > ../refs/hairpin_clean.fa
+
+# Clean mature miRNAs
+sed 's/^\(>[^ ]*\).*/\1/' ../refs/mature_cqu.fa > ../refs/mature_cqu_clean.fa
+sed 's/^\(>[^ ]*\).*/\1/' ../refs/mature.fa > ../refs/mature_clean.fa
+
+Use this for extracting the data you need 
+
+seqkit grep -r -p "cqu" ../refs/hairpin_clean.fa -o ../refs/hairpin_cqu_clean.fa
+
+miRDeep2.pl ../merged_reads/CT-2.merged.fa Culex_tarsalis_clean.fa ../arf/CT-2.arf ../refs/mature_cqu_clean.fa ../refs/hairpin_cqu_clean.fa -t cta > ../mirna/CT-2_mirdeep2.log 2>&1
+
+miRDeep2.pl ../merged_reads/CT-2.merged.fa ../refs/Culex_tarsalis_clean.fa ../arf/CT-2.arf none ../refs/mature_cqu_clean.fa ../refs/hairpin_cqu_clean.fa -t cta > ../mirna/CT-2_mirdeep2.log 2>&1
+
+
+miRDeep2.pl ../merged_reads/CT-1.merged.fa ../refs/Culex_tarsalis_clean.fa ../arf/CT-1.arf none none none -t cta > ../mirna/CT-1_mirdeep2.log 2>&1
+
+
+hairpin_clean.fa
+
+grep -A1 "^>cqu" hairpin_clean.fa > hairpin_cqu_clean.fa
+
+seqkit seq -m 17 -g -v CT-2.merged.fa > CT-2.merged.filtered.fa
+
+miRDeep2.pl ../merged_reads/CT-2.merged.filtered.fa ../refs/Culex_tarsalis_clean.fa ../arf/CT-2.arf none ../refs/mature_cqu_clean.fa ../refs/hairpin_cqu_clean.fa -t cta > ../mirna/CT-2_mirdeep2.log 2>&1
