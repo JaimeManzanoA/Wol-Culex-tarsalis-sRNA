@@ -1,5 +1,10 @@
-###############Run this in cluster
+# Exploration of the sRNA profiles in C. tarsalis cells harboring Wolbachia
 
+## Run this in cluster to access the account, or request local computing space
+
+This allows to use the university resources instead more appropriately.
+
+``` 
 salloc -N 1 -n 2 --mem-per-cpu=5gb -t 4:00:00
 
 
@@ -7,13 +12,16 @@ salloc -N 1 -n 2 --mem-per-cpu=5gb -t 4:00:00
 salloc -N 1 -n 4 --mem-per-cpu=8gb -t 6:00:00
 
 ssh -Y jmm9413@submit.hpc.psu.edu
+``` 
 
 #####################################
 export PATH=$PATH:~/scratch/tools/mirdeep2/bin
 
-######################################
+## Copy data from previous projects / archival repository
 
-Collect data from the storage
+This allows to collect data from the storage
+
+``` 
 #!/bin/bash
 
 src="/storage/group/jlr54/default/Sultan_Asad_2022/Wolbachia-culex tarsalis Cell line data/CT-wolbachia small RNA seq data/Small RNA seq data from NYU"
@@ -36,13 +44,17 @@ cp "$src/CT-wMel-RM-1_S16_L002_R1_001.fastq.gz" "$dst/CT-wMel-1.fastq.gz"
 cp "$src/CT-wMel-RM-2_S17_L002_R1_001.fastq.gz" "$dst/CT-wMel-2.fastq.gz"
 cp "$src/CT-wMel-RM-3_S18_L002_R1_001.fastq.gz" "$dst/CT-wMel-3.fastq.gz"
 
-#############copied the refs directory and Makefile from The collaboration with Gerard (archival data in group)
+``` 
 
-###############qc to test the adaptors
+## Also, copied the refs directory and Makefile from The collaboration with Gerard (archival data in group)
 
+## qc to test the adaptors
+
+``` 
 fastqc -o ../ CT-1.fastq.gz
+``` 
 
-make the file samples.txt
+For the next steps, it is important to prepare a samples.txt file
 
 CT-1
 CT-2
@@ -54,15 +66,18 @@ CT-wMel-1
 CT-wMel-2
 CT-wMel-3
 
-##############Command to modify for unix 
+### Command to modify for unix 
 
+If any script doesn't work in the command line, it is very likely due to the end of line sequence (LF or CRLF). This command helps to fix the problem
+```
 dos2unix
+``` 
 
-#####Trim the libraries and QC
-Used the 
+## Trim the libraries and QC
+Run the script in the cluster
+```
 sbatch trim_make.sh
-Or used trim2.make.sh for trim_galore since fastp wasnt changing the length of the reads
-
+``` 
 
 cat samples.txt | parallel --lb make qc_trim SRR={}
 
