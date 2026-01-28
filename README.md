@@ -282,6 +282,22 @@ cp -r /oldscratch/jmm9413/virome /scratch/jmm9413
 
 wget -O refs/Wuhan_Mosquito_Virus_6.fa.gz https://ftp.ncbi.nlm.nih.gov/genomes/all/GCA/031/525/425/GCA_031525425.1_ASM3152542v1/GCA_031525425.1_ASM3152542v1_genomic.fna.gz
 
+### NOTE: Made a back up copy in the work directory (It did not include the reads and refs directories since they are very heavy and I had other back ups of those)
+
+### Index the reference_viruses.fa file, and align to the prepared reads
+```
+make index ACC=reference_viruses
+cat samples.txt | parallel --lb make coocurrence_final SRR={}
+
+```
+### Prepare custom gtf file and run featurecounts
+```
+seqkit fx2tab -l -n -i refs/reference_viruses.fa > refs/refs_lengths.txt
+awk 'BEGIN {OFS="\t"} {print $1, ".", "contig", 1, $2, ".", "+", ".", "gene_id \"" $1 "\";"}' refs/refs_lengths.txt > refs/reference_viruses.gtf
+
+featureCounts -F GTF -t contig -a refs/reference_viruses.gtf -o refs/counts.txt co_sam2/co_bam/CT-1.bam co_sam2/co_bam/CT-2.bam co_sam2/co_bam/CT-3.bam co_sam2/co_bam/CT-wAlbB-1.bam co_sam2/co_bam/CT-wAlbB-2.bam co_sam2/co_bam/CT-wAlbB-3.bam co_sam2/co_bam/CT-wMel-1.bam co_sam2/co_bam/CT-wMel-2.bam co_sam2/co_bam/CT-wMel-3.bam
+
+```` 
 
 
 

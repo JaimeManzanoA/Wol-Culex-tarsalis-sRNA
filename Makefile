@@ -80,7 +80,7 @@ folders:
 	mkdir -p extended_contigs
 	mkdir -p stats
 	mkdir -p profiles
-        mkdir -p final_contigs
+	mkdir -p final_contigs
 
 #quality check of reads with fastqc
 fastqc: folders
@@ -118,12 +118,12 @@ report_trim: qc_trim
 #	multiqc qc_trim2/ -o qc_trim2/
 
 # build the index for the reference genome
-###Remove the 1 from REF after finishing
+###Remove the 1 from REF after finishing with the culex genome. If need to index culex genome, then use REF1
 index:
-	@echo "# bowtie2-build index for the reference genome $(REF1)"
-	bowtie2-build $(REF1) $(REF1)
-	@echo "# Build index for the reference genome $(REF1)"
-	samtools faidx $(REF1)
+	@echo "# bowtie2-build index for the reference genome $(REF)"
+	bowtie2-build $(REF) $(REF)
+	@echo "# Build index for the reference genome $(REF)"
+	samtools faidx $(REF)
 
 # align the reads to the reference genome, the ones in # are for creating the BAM file. Modify as needed. -p 8 means 8 cores
 #align:
