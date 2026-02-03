@@ -11,6 +11,9 @@ salloc -N 1 -n 2 --mem-per-cpu=5gb -t 4:00:00
 #for a bit more intense work
 salloc -N 1 -n 4 --mem-per-cpu=8gb -t 6:00:00
 
+#for alignment
+salloc -N 1 -n 8 --mem-per-cpu=8gb -t 6:00:00
+
 ssh -Y jmm9413@submit.hpc.psu.edu
 ``` 
 
@@ -284,7 +287,7 @@ wget -O refs/Wuhan_Mosquito_Virus_6.fa.gz https://ftp.ncbi.nlm.nih.gov/genomes/a
 
 ### NOTE: Made a back up copy in the work directory (It did not include the reads and refs directories since they are very heavy and I had other back ups of those)
 
-### Index the reference_viruses.fa file, and align to the prepared reads
+## Index the reference_viruses.fa file, and align to the prepared reads
 ```
 make index ACC=reference_viruses
 cat samples.txt | parallel --lb make coocurrence_final SRR={}
@@ -298,8 +301,32 @@ awk 'BEGIN {OFS="\t"} {print $1, ".", "contig", 1, $2, ".", "+", ".", "gene_id \
 featureCounts -F GTF -t contig -a refs/reference_viruses.gtf -o refs/counts.txt co_sam2/co_bam/CT-1.bam co_sam2/co_bam/CT-2.bam co_sam2/co_bam/CT-3.bam co_sam2/co_bam/CT-wAlbB-1.bam co_sam2/co_bam/CT-wAlbB-2.bam co_sam2/co_bam/CT-wAlbB-3.bam co_sam2/co_bam/CT-wMel-1.bam co_sam2/co_bam/CT-wMel-2.bam co_sam2/co_bam/CT-wMel-3.bam
 
 ```` 
+The resulting counts.txt was used as input for the script RPKM2 in R, in order to get a heatmap of viral coocurrence in each cell culture sample
+
+## Index viral reference genomes, and align samples to each genome independently to prepare sRNA profiles
+
+Before starting, we need to create a viruses.txt file in the virome directory, which will include a list of the referenge genomes name files without the .fa termination. It will serve for using parallel calls.
+```
+cat viruses.txt | parallel --lb make index ACC={}
 
 
+```
+alignment
+
+```
+
+Now lets prepare the code for the alignment.
+
+
+make align_viruses ACC=calbertado_virus
+make align_viruses ACC=culex_narnavirus_1
+make align_viruses ACC=densovirus
+make align_viruses ACC=FHV_1
+make align_viruses ACC=FHV_2
+make align_viruses ACC=PCLV_L
+make aalign_viruses ACC=PCLV_M
+make align_viruses ACC=PCLV_S
+```
 
 
 

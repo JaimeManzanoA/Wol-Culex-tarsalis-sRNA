@@ -394,6 +394,9 @@ tree:
 	iqtree -s $(CON).fasta -m $(MOD) -b 1000 -nt AUTO
 
 #########################alignment to virus genome (final)
+align_viruses:
+	mkdir -p viruses
+	bowtie2 -N 1 -t -p 8 -q --mm -N 0 -x $(REF) -U NA_ba/CT-1_unmapped.fq.gz NA_ba/CT-2_unmapped.fq.gz NA_ba/CT-3_unmapped.fq.gz NA_ba/CT-wMel-1_unmapped.fq.gz NA_ba/CT-wMel-2_unmapped.fq.gz NA_ba/CT-wMel-3_unmapped.fq.gz NA_ba/CT-wAlbB-1_unmapped.fq.gz NA_ba/CT-wAlbB-2_unmapped.fq.gz NA_ba/CT-wAlbB-3_unmapped.fq.gz -S viruses/$(ACC).sam
 
 align_Bunya_like:
 	mkdir -p viruses
