@@ -458,7 +458,7 @@ viruses_bam2:
 
 coocurrence_all:
 	mkdir -p viruses
-	bowtie2 -t -p 8 -q --mm -N 1 -k 10 -x $(REF) -U NA_ba/P10_S8_L002_R1_001_unmapped.fq.gz,NA_ba/P11_S13_L002_R1_001_unmapped.fq.gz,NA_ba/P12_S9_L002_R1_001_unmapped.fq.gz,NA_ba/P13_S14_L002_R1_001_unmapped.fq.gz,NA_ba/P14_S10_L002_R1_001_unmapped.fq.gz,NA_ba/P15_S15_L002_R1_001_unmapped.fq.gz,NA_ba/P16_S16_L002_R1_001_unmapped.fq.gz,NA_ba/P17_S17_L002_R1_001_unmapped.fq.gz,NA_ba/P1_S45_L002_R1_001_unmapped.fq.gz,NA_ba/P2_S46_L002_R1_001_unmapped.fq.gz,NA_ba/P3_S47_L002_R1_001_unmapped.fq.gz,NA_ba/P4_S4_L002_R1_001_unmapped.fq.gz,NA_ba/P5_S11_L002_R1_001_unmapped.fq.gz,NA_ba/P6_S5_L002_R1_001_unmapped.fq.gz,NA_ba/P7_S6_L002_R1_001_unmapped.fq.gz,NA_ba/P8_S7_L002_R1_001_unmapped.fq.gz,NA_ba/P9_S12_L002_R1_001_unmapped.fq.gz -S viruses/all.sam
+	bowtie2 -t -p 8 -q --mm -N 1 -k 10 -x $(REF) -U NA_ba/CT-1_unmapped.fq.gz NA_ba/CT-2_unmapped.fq.gz NA_ba/CT-3_unmapped.fq.gz NA_ba/CT-wMel-1_unmapped.fq.gz NA_ba/CT-wMel-2_unmapped.fq.gz NA_ba/CT-wMel-3_unmapped.fq.gz NA_ba/CT-wAlbB-1_unmapped.fq.gz NA_ba/CT-wAlbB-2_unmapped.fq.gz NA_ba/CT-wAlbB-3_unmapped.fq.gz -S viruses/all.sam
 	samtools view -bS viruses/all.sam > viruses/all.bam
 	samtools sort viruses/all.bam -o viruses/all.bam
 	samtools index viruses/all.bam

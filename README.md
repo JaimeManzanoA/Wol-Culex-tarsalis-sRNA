@@ -311,21 +311,33 @@ cat viruses.txt | parallel --lb make index ACC={}
 
 
 ```
-alignment
-
-```
 
 Now lets prepare the code for the alignment.
 
 
-make align_viruses ACC=calbertado_virus
-make align_viruses ACC=culex_narnavirus_1
-make align_viruses ACC=densovirus
-make align_viruses ACC=FHV_1
-make align_viruses ACC=FHV_2
-make align_viruses ACC=PCLV_L
-make aalign_viruses ACC=PCLV_M
-make align_viruses ACC=PCLV_S
+### Alignment required for sRNA profiling of viruses
+```
+make coocurrence_all ACC=reference_viruses
+```
+### Remove all secondary and chimeric alignments
+```
+samtools view -h -F 256 -F 2048 viruses/all.sam > viruses/all_filtered.sam
+
+samtools view -bS viruses/all_filtered.sam > viruses/all_filtered.bam
+samtools sort viruses/all_filtered.bam -o viruses/all_filtered.bam
+samtools index viruses/all_filtered.bam
+
+```
+
+### Split sam files
+
+```
+for contig in $(samtools view -H all_filtered.bam | grep '^@SQ' | awk '{print $2}' | cut -d ':' -f 2); do samtools view -h all_filtered.bam $contig > split/${contig}.sam; done
+
+# and convert into bam
+
+cat viruses.txt | parallel --lb make viruses_bam SRR={}
+
 ```
 
 
