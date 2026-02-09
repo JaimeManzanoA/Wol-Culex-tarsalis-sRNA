@@ -322,7 +322,6 @@ make coocurrence_all ACC=reference_viruses
 ### Remove all secondary and chimeric alignments
 ```
 samtools view -h -F 256 -F 2048 viruses/all.sam > viruses/all_filtered.sam
-
 samtools view -bS viruses/all_filtered.sam > viruses/all_filtered.bam
 samtools sort viruses/all_filtered.bam -o viruses/all_filtered.bam
 samtools index viruses/all_filtered.bam
@@ -330,18 +329,66 @@ samtools index viruses/all_filtered.bam
 ```
 
 ### Split sam files
-
+Run this code in viruses directory
 ```
+mkdir -p split
+
 for contig in $(samtools view -H all_filtered.bam | grep '^@SQ' | awk '{print $2}' | cut -d ':' -f 2); do samtools view -h all_filtered.bam $contig > split/${contig}.sam; done
 
-# and convert into bam
+```
+Then, go to viruses/split directory and change the names of the sam files respectively (their current name wouldm be the heading og the viral genome/accession code). We should use the same names as in the viruses.txt file.
 
-cat viruses.txt | parallel --lb make viruses_bam SRR={}
+calbertado_virus
+culex_narnavirus_1
+densovirus
+FHV_1
+FHV_2
+PCLV_L
+PCLV_M
+PCLV_S
+
+### Create the sRNA profiles for each virus. 
+Go to stats folder 
+Use stats directory 
 
 ```
+conda deactivate
 
+conda activate /storage/home/jmm9413/micromamba/envs/stats
 
+make -f ../Makefile stats_virus2 SRR=calbertado_virus
+make -f ../Makefile stats_virus2 SRR=culex_narnavirus_1
+make -f ../Makefile stats_virus2 SRR=densovirus
+make -f ../Makefile stats_virus2 SRR=FHV_1
+make -f ../Makefile stats_virus2 SRR=FHV_2
+make -f ../Makefile stats_virus2 SRR=PCLV_L
+make -f ../Makefile stats_virus2 SRR=PCLV_M
+make -f ../Makefile stats_virus2 SRR=PCLV_S
 
+```
+## Profiles per cell type
+The previous code works perfectly to know the overall sRNA profiles. In this case, we require to separate the profiles for each cell type, so we have to align each cell type libraries separately. The code modifications are the following:
+
+```
+make coocurrence_type ACC=reference_viruses TYPE=CT
+make coocurrence_type ACC=reference_viruses TYPE=CT-wMel
+make coocurrence_type ACC=reference_viruses TYPE=CT-wAlbB
+
+make bam_type TYPE=CT
+make bam_type TYPE=CT-wMel
+make bam_type TYPE=CT-wAlbB
+
+mkdir -p split_CT
+for contig in $(samtools view -H CT_filtered.bam | grep '^@SQ' | awk '{print $2}' | cut -d ':' -f 2); do samtools view -h CT_filtered.bam $contig > split_CT/${contig}.sam; done
+
+mkdir -p split_CT-wMel
+for contig in $(samtools view -H CT-wMel_filtered.bam | grep '^@SQ' | awk '{print $2}' | cut -d ':' -f 2); do samtools view -h CT-wMel_filtered.bam $contig > split_CT-wMel/${contig}.sam; done
+
+mkdir -p split_CT-wAlbB
+for contig in $(samtools view -H CT-wAlbB_filtered.bam | grep '^@SQ' | awk '{print $2}' | cut -d ':' -f 2); do samtools view -h CT-wAlbB_filtered.bam $contig > split_CT-wAlbB/${contig}.sam; done
+
+```
+Remember to change the names of the .sam accordingly in each of the split directories. Then run the new code for sRNA profiles depending on the treatments.
 
 
 

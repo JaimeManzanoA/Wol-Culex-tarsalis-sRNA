@@ -17,6 +17,7 @@ CONT200 = contigs200.fa
 VIR = viruses
 CON = viruses/phylo/MA/$(VIR)
 MOD = model
+TYPE = CT
 
 #######Name of the samples for contig assembly
 
@@ -440,6 +441,11 @@ stats_virus2:
 	mkdir -p ../viruses/split/$(SRR)
 	perl plotGeralDistributionPerBaseByReads.pl -sam ../viruses/split/$(SRR).sam -s 15 -e 30 -p ../viruses/split/$(SRR)/$(SRR) --plot [--keep]
 
+stats_virus_type:
+	mkdir -p ../viruses/split_$(TYPE)/$(SRR)
+	perl plotGeralDistributionPerBaseByReads.pl -sam ../viruses/split_$(TYPE)/$(SRR).sam -s 15 -e 30 -p ../viruses/split_$(TYPE)/$(SRR)/$(SRR) --plot [--keep]
+
+
 viruses_bam:
 	mkdir -p viruses/bam
 	samtools view -bS viruses/$(SRR).sam > viruses/bam/$(SRR).bam
@@ -463,9 +469,18 @@ coocurrence_all:
 	samtools sort viruses/all.bam -o viruses/all.bam
 	samtools index viruses/all.bam
 
+coocurrence_type:
+	mkdir -p viruses
+	bowtie2 -t -p 8 -q --mm -N 1 -k 10 -x $(REF) -U NA_ba/$(TYPE)-1_unmapped.fq.gz NA_ba/$(TYPE)-2_unmapped.fq.gz NA_ba/$(TYPE)-3_unmapped.fq.gz -S viruses/$(TYPE).sam
+	samtools view -bS viruses/$(TYPE).sam > viruses/$(TYPE).bam
+	samtools sort viruses/$(TYPE).bam -o viruses/$(TYPE).bam
+	samtools index viruses/$(TYPE).bam
 
-
-
+bam_type:
+	samtools view -h -F 256 -F 2048 viruses/$(TYPE).sam > viruses/$(TYPE)_filtered.sam
+	samtools view -bS viruses/$(TYPE)_filtered.sam > viruses/$(TYPE)_filtered.bam
+	samtools sort viruses/$(TYPE)_filtered.bam -o viruses/$(TYPE)_filtered.bam
+	samtools index viruses/$(TYPE)_filtered.bam
 
 
 #only works if excecuted in NA_ba folder. Also, metaspades only works with pared-end data. So I am using spades instead
