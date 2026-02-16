@@ -300,7 +300,7 @@ awk 'BEGIN {OFS="\t"} {print $1, ".", "contig", 1, $2, ".", "+", ".", "gene_id \
 
 featureCounts -F GTF -t contig -a refs/reference_viruses.gtf -o refs/counts.txt co_sam2/co_bam/CT-1.bam co_sam2/co_bam/CT-2.bam co_sam2/co_bam/CT-3.bam co_sam2/co_bam/CT-wAlbB-1.bam co_sam2/co_bam/CT-wAlbB-2.bam co_sam2/co_bam/CT-wAlbB-3.bam co_sam2/co_bam/CT-wMel-1.bam co_sam2/co_bam/CT-wMel-2.bam co_sam2/co_bam/CT-wMel-3.bam
 
-```` 
+```
 The resulting counts.txt was used as input for the script RPKM2 in R, in order to get a heatmap of viral coocurrence in each cell culture sample
 
 ## Index viral reference genomes, and align samples to each genome independently to prepare sRNA profiles
@@ -390,14 +390,93 @@ for contig in $(samtools view -H CT-wAlbB_filtered.bam | grep '^@SQ' | awk '{pri
 ```
 Remember to change the names of the .sam accordingly in each of the split directories. Then run the new code for sRNA profiles depending on the treatments.
 
+Script to do it quickly (use in each of the split directories)
+
+```
+mv -i KX669689.1_Calbertado.sam calbertado_virus.sam
+mv -i MK628543.1_Culex_narnavirus.sam culex_narnavirus_1.sam
+mv -i NC_011317.1_Anopheles.sam densovirus.sam
+mv -i NC_004146.1_Flock1.sam FHV_1.sam
+mv -i NC_004144.1_Flock2.sam FHV_2.sam
+mv -i NC_038262.1_PhasiL.sam PCLV_L.sam
+mv -i NC_038261.1_PhasiM.sam PCLV_M.sam
+mv -i NC_038263.1_PhasiS.sam PCLV_S.sam
+```
+
+Now we reached the final step of getting the general sRNA profiles, and the ones for each cell type. We just need to call out the stats_virus2 and stats_virus_type script from the makefile
+
+Remember to go to stats directory, and use stats directory 
+
+```
+conda deactivate
+conda activate /storage/home/jmm9413/micromamba/envs/stats
+```
+### General
+```
+make -f ../Makefile stats_virus2 SRR=calbertado_virus
+make -f ../Makefile stats_virus2 SRR=culex_narnavirus_1
+make -f ../Makefile stats_virus2 SRR=densovirus
+make -f ../Makefile stats_virus2 SRR=FHV_1
+make -f ../Makefile stats_virus2 SRR=FHV_2
+make -f ../Makefile stats_virus2 SRR=PCLV_L
+make -f ../Makefile stats_virus2 SRR=PCLV_M
+make -f ../Makefile stats_virus2 SRR=PCLV_S
+
+```
+
+### CT
+```
+make -f ../Makefile stats_virus_type SRR=calbertado_virus TYPE=CT
+make -f ../Makefile stats_virus_type SRR=culex_narnavirus_1 TYPE=CT
+make -f ../Makefile stats_virus_type SRR=densovirus TYPE=CT
+make -f ../Makefile stats_virus_type SRR=FHV_1 TYPE=CT
+make -f ../Makefile stats_virus_type SRR=FHV_2 TYPE=CT
+make -f ../Makefile stats_virus_type SRR=PCLV_L TYPE=CT
+make -f ../Makefile stats_virus_type SRR=PCLV_M TYPE=CT
+make -f ../Makefile stats_virus_type SRR=PCLV_S TYPE=CT
+
+```
+
+### CT-wAlbB
+```
+make -f ../Makefile stats_virus_type SRR=calbertado_virus TYPE=CT-wAlbB
+make -f ../Makefile stats_virus_type SRR=culex_narnavirus_1 TYPE=CT-wAlbB
+make -f ../Makefile stats_virus_type SRR=densovirus TYPE=CT-wAlbB
+make -f ../Makefile stats_virus_type SRR=FHV_1 TYPE=CT-wAlbB
+make -f ../Makefile stats_virus_type SRR=FHV_2 TYPE=CT-wAlbB
+make -f ../Makefile stats_virus_type SRR=PCLV_L TYPE=CT-wAlbB
+make -f ../Makefile stats_virus_type SRR=PCLV_M TYPE=CT-wAlbB
+make -f ../Makefile stats_virus_type SRR=PCLV_S TYPE=CT-wAlbB
+
+```
+
+### CT-wMel
+```
+make -f ../Makefile stats_virus_type SRR=calbertado_virus TYPE=CT-wMel
+make -f ../Makefile stats_virus_type SRR=culex_narnavirus_1 TYPE=CT-wMel
+make -f ../Makefile stats_virus_type SRR=densovirus TYPE=CT-wMel
+make -f ../Makefile stats_virus_type SRR=FHV_1 TYPE=CT-wMel
+make -f ../Makefile stats_virus_type SRR=FHV_2 TYPE=CT-wMel
+make -f ../Makefile stats_virus_type SRR=PCLV_L TYPE=CT-wMel
+make -f ../Makefile stats_virus_type SRR=PCLV_M TYPE=CT-wMel
+make -f ../Makefile stats_virus_type SRR=PCLV_S TYPE=CT-wMel
+
+```
+Lets create a new directory called profiles_viruses
+
+```
+mkdir -p profiles_viruses
+mkdir -p profiles_viruses/CT
+mkdir -p profiles_viruses/CT-wAlbB
+mkdir -p profiles_viruses/CT-wMel
+
+cp viruses/split/*/*Geral_base_distribution_by_reads.pdf profiles_viruses
+cp viruses/split_CT/*/*Geral_base_distribution_by_reads.pdf profiles_viruses/CT
+cp viruses/split_CT-wAlbB/*/*Geral_base_distribution_by_reads.pdf profiles_viruses/CT-wAlbB
+cp viruses/split_CT-wMel/*/*Geral_base_distribution_by_reads.pdf profiles_viruses/CT-wMel
 
 
-
-
-
-
-
-
+```
 
 
 
