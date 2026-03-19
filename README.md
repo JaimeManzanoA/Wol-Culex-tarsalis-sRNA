@@ -30,6 +30,9 @@ This allows to collect data from the storage
 src="/storage/group/jlr54/default/Sultan_Asad_2022/Wolbachia-culex tarsalis Cell line data/CT-wolbachia small RNA seq data/Small RNA seq data from NYU"
 dst="/scratch/jmm9413/virome/reads"
 
+#Use this one for moving them to the work directory 
+dst="/storage/work/jmm9413/virome/reads"
+
 mkdir -p "$dst"
 
 # --- CT ---
@@ -81,7 +84,8 @@ Run the script in the cluster
 ```
 sbatch trim_make.sh
 ``` 
-
+### Run either the parallel script, or the chunk of scripts
+```
 cat samples.txt | parallel --lb make qc_trim SRR={}
 
 make trim SRR=CT-1
@@ -94,44 +98,58 @@ make trim SRR=CT-wMel-1
 make trim SRR=CT-wMel-2
 make trim SRR=CT-wMel-3
 
+``` 
+
 Now do the qc 
 qc_trim
+```
 cat samples.txt | parallel --lb make qc_trim SRR={}
+```
+### Index the reference genome
+It was already indexed from the directory. See previous readme from jovana and gerard for more info
 
-#### Index the reference genome
-It was already indexed from the folder. See previous readme from jovana and gerard for more info
+I used either of these to copy the refs directory from the lab storage.
+```
+cp -r /storage/home/jmm9413/work/Blasting/refs/refs_culex_tarsalis /scratch/jmm9413/virome/refs
 
-cp -r /storage/home/jmm9413/work/Blasting/refs/refs_culex_tarsalis /scratch/jmm9413/virome
-
-##################I used this
+## or
 cp -r /storage/group/jlr54/default/Jaime_Manzano/Virome2/refs/refs_culex_tarsalis /scratch/jmm9413/virome/refs
+```
 
-#################Also, got the kraken database as well from it 
-
+#### Also, got the previously established kraken database as well from this other path
+```
 cp -r /storage/group/jlr54/default/Jaime_Manzano/Virome2/refs/bact_database /scratch/jmm9413/virome/refs
+```
 
-
-#####Align the libraries to reference genome. Need to specify each genome for each time I run the script
+### Align the libraries to reference genome. Need to specify each genome for each time I run the script
+```
 sbatch align_make.sh
+```
+### Next, align with kraken using the kraken2 script with sbatch. This will help us remove the reads that map to bacteria genome 
 
-###### Now aligned with kraken using the kraken2 script with sbatch 
+```
+sbatch kraken2.sh
+```
 
+## New contig assembly workflow using the makefile.
 
-##########################New contig assembly workflow using the makefile.
-
-######Use virome env!!!!!
+### Use virome env!!!!! in the virome directory
+```
 cat samples.txt | parallel --lb make velvet SRR={}
 cat samples.txt | parallel --lb make spades SRR={}
+```
 
-
-######Use cdhit env
+### Now, use cdhit env
+```
 cat samples.txt | parallel --lb make combine_contigs SRR={}
+```
 
-###Then keep the contigs of 200 or more using bioinfo env
-
+Then keep the contigs of 200 or more using bioinfo env
+```
 cat samples.txt | parallel --lb make split SRR={}
+```
 
-### I ran the blast pipeline to change the names of the contigs to their closest blast hit 
+####  I ran the blast pipeline to change the names of the contigs to their closest blast hit. Please check the blast R scripts  
 
 
 ###THEN 
@@ -497,20 +515,45 @@ cp viruses/split_CT-wMel/*/*Geral_base_distribution_by_reads.pdf profiles_viruse
 
 I will try to Install pear, shortstack and miRDeep2 in virome env
 
-
+```
 conda install bioconda::pear
 conda install bioconda::shortstack
 conda install bioconda::mirdeep2
 
-Now do the merging of the files, using the files gotten with trim2.
+```
 
-make pear SRR=CT-1
+Now do the trimming (this part goes after using the "trim" in the makefile)
 
-make align SRR= ACC=refs_culex_tarsalis/Culex_tarsalis
-
-
+``` 
 make trim2 SRR=CT-1
+make trim2 SRR=CT-2
+make trim2 SRR=CT-3
+make trim2 SRR=CT-wAlbB-1
+make trim2 SRR=CT-wAlbB-2
+make trim2 SRR=CT-wAlbB-3
+make trim2 SRR=CT-wMel-1
+make trim2 SRR=CT-wMel-2
+make trim2 SRR=CT-wMel-3
 
+```
+Now align using align2. But first we need to get the references. In my case I had them pre indexed, so I just retrieved them from my database
+
+```
+cp -r /storage/group/jlr54/default/Jaime_Manzano/Virome2/refs/refs_culex_tarsalis /storage/work/jmm9413/virome/refs/
+
+make align2 SRR=CT-1
+make align2 SRR=CT-2
+make align2 SRR=CT-3
+make align2 SRR=CT-wAlbB-1
+make align2 SRR=CT-wAlbB-2
+make align2 SRR=CT-wAlbB-3
+make align2 SRR=CT-wMel-1
+make align2 SRR=CT-wMel-2
+make align2 SRR=CT-wMel-3
+
+```
+## Nevermind, I don't need to align before using mapper2.pl (it will align anyway)
+## Skip this
 So, CT-1_R1.fastq.gz is corrupted. From now on I will only use R2 from this sample for the analyses 
 Ran the pear makefile for merging R1 and R2. In the case of CT-1, I kept the R2 since R1 was corrupted. I changed the name to R2 for more smooth analyses.
 
@@ -562,41 +605,151 @@ collapse_reads_md.pl CT-wMel-1.fa MEA > CT-wMel-1.merged.fa
 collapse_reads_md.pl CT-wMel-2.fa MEB > CT-wMel-2.merged.fa
 collapse_reads_md.pl CT-wMel-3.fa MEC > CT-wMel-3.merged.fa
 
-###First build the index with bowtie (in the refs directory)
-bowtie2-build Culex_tarsalis.fa Culex_tarsalis
+## Until here
+
+### First build the index with bowtie (in the refs directory)
+
+```
+bowtie-build Culex_tarsalis.fa Culex_tarsalis
+``` 
+
+## Remember to instal the mirdeep2
+For this, I need to create an environment called mirdeep2
+
+```
+conda create -n mirdeep2
+conda activate mirdeep2
+mamba install mirdeep2
+mamba update mirdeep2
+```
+## Then map. Do not use the makefile. Run this command in the trim2 directory
+#### Mapper doesnt accept reads smaller than 17bp. Make sure to clean them.
+
+```
+# Alternatively, I will only run the mirdeep2 pipeline once (for discovery of miRNA), so I also need to map to a merged file
+
+cat *.fastq > all_samples.fastq
+
+mapper.pl all_samples.fastq -e -h -j -m -p ../refs/refs_culex_tarsalis/Culex_tarsalis_clean -s all_collapsed.fa -t ../arf/all_samples.arf
 
 
-###Then map. Do not use the makefile
-####Mapper doesnt accept reads smaller than 17bp. Make sure to clean them.
 
-mapper.pl CT-2.merged.fa -c -j -p ../refs/Culex_tarsalis_clean -t ../arf/CT-2.arf
+mapper.pl CT-1_trimmed.fastq -e -h -j -m -p ../refs/refs_culex_tarsalis/Culex_tarsalis_clean -s CT-1_collapsed.fa -t ../arf/CT-1.arf
+mapper.pl CT-2_trimmed.fastq -e -h -j -m -p ../refs/refs_culex_tarsalis/Culex_tarsalis_clean -s CT-2_collapsed.fa -t ../arf/CT-2.arf
+mapper.pl CT-3_trimmed.fastq -e -h -j -m -p ../refs/refs_culex_tarsalis/Culex_tarsalis_clean -s CT-3_collapsed.fa -t ../arf/CT-3.arf
+mapper.pl CT-wAlbB-1_trimmed.fastq -e -h -j -m -p ../refs/refs_culex_tarsalis/Culex_tarsalis_clean -s CT-wAlbB-1_collapsed.fa -t ../arf/CT-wAlbB-1.arf
+mapper.pl CT-wAlbB-2_trimmed.fastq -e -h -j -m -p ../refs/refs_culex_tarsalis/Culex_tarsalis_clean -s CT-wAlbB-2_collapsed.fa -t ../arf/CT-wAlbB-2.arf
+mapper.pl CT-wAlbB-3_trimmed.fastq -e -h -j -m -p ../refs/refs_culex_tarsalis/Culex_tarsalis_clean -s CT-wAlbB-3_collapsed.fa -t ../arf/CT-wAlbB-3.arf
+mapper.pl CT-wMel-1_trimmed.fastq -e -h -j -m -p ../refs/refs_culex_tarsalis/Culex_tarsalis_clean -s CT-wMel-1_collapsed.fa -t ../arf/CT-wMel-1.arf
+mapper.pl CT-wMel-2_trimmed.fastq -e -h -j -m -p ../refs/refs_culex_tarsalis/Culex_tarsalis_clean -s CT-wMel-2_collapsed.fa -t ../arf/CT-wMel-2.arf
+mapper.pl CT-wMel-3_trimmed.fastq -e -h -j -m -p ../refs/refs_culex_tarsalis/Culex_tarsalis_clean -s CT-wMel-3_collapsed.fa -t ../arf/CT-wMel-3.arf
 
-mapper.pl CT-1.merged.fa -c -j -p ../refs/Culex_tarsalis_clean -t ../arf/CT-1.arf
-mapper.pl CT-2.merged.fa -c -j -p ../refs/Culex_tarsalis_clean -t ../arf/CT-2.arf
-mapper.pl CT-3.merged.fa -c -j -p ../refs/Culex_tarsalis_clean -t ../arf/CT-3.arf
-mapper.pl CT-wAlbB-1.merged.fa -c -j -p ../refs/Culex_tarsalis_clean -t ../arf/CT-wAlbB-1.arf
-mapper.pl CT-wAlbB-2.merged.fa -c -j -p ../refs/Culex_tarsalis_clean -t ../arf/CT-wAlbB-2.arf
-mapper.pl CT-wAlbB-3.merged.fa -c -j -p ../refs/Culex_tarsalis_clean -t ../arf/CT-wAlbB-3.arf
-mapper.pl CT-wMel-1.merged.fa -c -j -p ../refs/Culex_tarsalis_clean -t ../arf/CT-wMel-1.arf
-mapper.pl CT-wMel-2.merged.fa -c -j -p ../refs/Culex_tarsalis_clean -t ../arf/CT-wMel-2.arf
-mapper.pl CT-wMel-3.merged.fa -c -j -p ../refs/Culex_tarsalis_clean -t ../arf/CT-wMel-3.arf
+```
+
+### Download ref hairpins and miRNA from miRbase 
+
+```
+# In refs directory
+wget https://mirbase.org/download/mature.fa
+wget https://mirbase.org/download/hairpin.fa
+#Filter only the available mosquito information
+seqkit grep -r -n -p '^aga-' -p '^aae-' -p '^cqu-' mature.fa > mosquito_mature.fa
+seqkit grep -r -n -p '^aga-' -p '^aae-' -p '^cqu-' hairpin.fa > mosquito_hairpin.fa
+
+```
+Also.... I need to remove spaces from my reference genome.fa file...... and re do the bowtie index.... and mapper... :(  !!!!               )
+```
+# In virome directory
+awk '/^>/ {print $1; next} {print}' refs/refs_culex_tarsalis/Culex_tarsalis.fa > refs/refs_culex_tarsalis/Culex_tarsalis_clean.fa
+
+# Check results
+grep '^>' refs/refs_culex_tarsalis/Culex_tarsalis_clean.fa | head
+
+# Build index
+bowtie-build refs/refs_culex_tarsalis/Culex_tarsalis_clean.fa refs/refs_culex_tarsalis/Culex_tarsalis_clean
+
+# Run mapper.pl
+
+mapper.pl CT-1_trimmed_trimmed.fq -e -h -i -j -m -l 18 -r 10 -n -p ../refs/refs_culex_tarsalis/Culex_tarsalis_clean -s CT-1_collapsed.fa -t ../arf/CT-1.arf
 
 
-#Download ref hairpins and miRNA from miRbase 
+mapper.pl CT-1_trimmed_trimmed.fq -e -h -j -m -p ../refs/refs_culex_tarsalis/Culex_tarsalis_clean -s CT-1_collapsed.fa -t ../arf/CT-1.arf
 
-wget ftp://mirbase.org/pub/mirbase/CURRENT/mature.fa.gz
-wget ftp://mirbase.org/pub/mirbase/CURRENT/hairpin.fa.gz
-gunzip mature.fa.gz
-gunzip hairpin.fa.gz
 
+mapper.pl CT-2_trimmed_trimmed.fq -e -h -j -m -p ../refs/refs_culex_tarsalis/Culex_tarsalis_clean -s CT-2_collapsed.fa -t ../arf/CT-2.arf
+mapper.pl CT-3_trimmed_trimmed.fq -e -h -j -m -p ../refs/refs_culex_tarsalis/Culex_tarsalis_clean -s CT-3_collapsed.fa -t ../arf/CT-3.arf
+mapper.pl CT-wAlbB-1_trimmed_trimmed.fq -e -h -j -m -p ../refs/refs_culex_tarsalis/Culex_tarsalis_clean -s CT-wAlbB-1_collapsed.fa -t ../arf/CT-wAlbB-1.arf
+mapper.pl CT-wAlbB-2_trimmed_trimmed.fq -e -h -j -m -p ../refs/refs_culex_tarsalis/Culex_tarsalis_clean -s CT-wAlbB-2_collapsed.fa -t ../arf/CT-wAlbB-2.arf
+mapper.pl CT-wAlbB-3_trimmed_trimmed.fq -e -h -j -m -p ../refs/refs_culex_tarsalis/Culex_tarsalis_clean -s CT-wAlbB-3_collapsed.fa -t ../arf/CT-wAlbB-3.arf
+mapper.pl CT-wMel-1_trimmed_trimmed.fq -e -h -j -m -p ../refs/refs_culex_tarsalis/Culex_tarsalis_clean -s CT-wMel-1_collapsed.fa -t ../arf/CT-wMel-1.arf
+mapper.pl CT-wMel-2_trimmed_trimmed.fq -e -h -j -m -p ../refs/refs_culex_tarsalis/Culex_tarsalis_clean -s CT-wMel-2_collapsed.fa -t ../arf/CT-wMel-2.arf
+mapper.pl CT-wMel-3_trimmed_trimmed.fq -e -h -j -m -p ../refs/refs_culex_tarsalis/Culex_tarsalis_clean -s CT-wMel-3_collapsed.fa -t ../arf/CT-wMel-3.arf
+
+```
+
+```
+# Clean the reference files, they cant have white spaces
+sed 's/^\(>[^ ]*\).*/\1/' ../refs/mosquito_hairpin.fa > ../refs/mosquito_hairpin_clean.fa
+sed 's/^\(>[^ ]*\).*/\1/' ../refs/mosquito_mature.fa > ../refs/mosquito_mature_clean.fa
+```
+
+### Now we can run the miRDeep.pl 
+
+```
+#Use this one if running it a single time in a merged (pooled) file
+miRDeep2.pl all_collapsed.fa ../refs/refs_culex_tarsalis/Culex_tarsalis_clean.fa ../arf/all_samples.arf ../refs/mosquito_mature_clean.fa none ../refs/mosquito_hairpin_clean.fa -z all_samples -a 5 -c
+
+
+miRDeep2.pl all_collapsed.fa ../refs/refs_culex_tarsalis/Culex_tarsalis_clean.fa ../arf/CT-1.arf ../refs/mosquito_mature_clean.fa none ../refs/mosquito_hairpin_clean.fa -t cta -z CT-1 -a 5
+
+
+miRDeep2.pl CT-1_collapsed.fa ../refs/refs_culex_tarsalis/Culex_tarsalis_clean.fa ../arf/CT-1.arf ../refs/mosquito_mature_clean.fa none ../refs/mosquito_hairpin_clean.fa -t cta -z CT-1
+miRDeep2.pl CT-2_collapsed.fa ../refs/refs_culex_tarsalis/Culex_tarsalis_clean.fa ../arf/CT-2.arf ../refs/mosquito_mature_clean.fa none ../refs/mosquito_hairpin_clean.fa -t cta -z CT-2
+miRDeep2.pl CT-3_collapsed.fa ../refs/refs_culex_tarsalis/Culex_tarsalis_clean.fa ../arf/CT-3.arf ../refs/mosquito_mature_clean.fa none ../refs/mosquito_hairpin_clean.fa -t cta -z CT-3
+miRDeep2.pl CT-wAlbB-1_collapsed.fa ../refs/refs_culex_tarsalis/Culex_tarsalis_clean.fa ../arf/CT-wAlbB-1.arf ../refs/mosquito_mature_clean.fa none ../refs/mosquito_hairpin_clean.fa -t cta -z CT-wAlbB-1
+miRDeep2.pl CT-wAlbB-2_collapsed.fa ../refs/refs_culex_tarsalis/Culex_tarsalis_clean.fa ../arf/CT-wAlbB-2.arf ../refs/mosquito_mature_clean.fa none ../refs/mosquito_hairpin_clean.fa -t cta -z CT-wAlbB-2
+miRDeep2.pl CT-wAlbB-3_collapsed.fa ../refs/refs_culex_tarsalis/Culex_tarsalis_clean.fa ../arf/CT-wAlbB-3.arf ../refs/mosquito_mature_clean.fa none ../refs/mosquito_hairpin_clean.fa -t cta -z CT-wAlbB-3
+miRDeep2.pl CT-wMel-1_collapsed.fa ../refs/refs_culex_tarsalis/Culex_tarsalis_clean.fa ../arf/CT-wMel-1.arf ../refs/mosquito_mature_clean.fa none ../refs/mosquito_hairpin_clean.fa -t cta -z CT-wMel-1
+miRDeep2.pl CT-wMel-2_collapsed.fa ../refs/refs_culex_tarsalis/Culex_tarsalis_clean.fa ../arf/CT-wMel-2.arf ../refs/mosquito_mature_clean.fa none ../refs/mosquito_hairpin_clean.fa -t cta -z CT-wMel-2
+miRDeep2.pl CT-wMel-3_collapsed.fa ../refs/refs_culex_tarsalis/Culex_tarsalis_clean.fa ../arf/CT-wMel-3.arf ../refs/mosquito_mature_clean.fa none ../refs/mosquito_hairpin_clean.fa -t cta -z CT-wMel-3
+
+```
 
 miRDeep2.pl ../merged_reads/CT-2.merged.fa Culex_tarsalis_clean.fa ../arf/CT-2.arf ../refs/mature_cqu.fa ../refs/mature.fa ../refs/hairpin_cqu.fa -t cta > ../mirna/CT-2_mirdeep2.log 2>&1
 
 
-I have to clean the fasta files. only one word in the ehader is allowed.!!!!
+I have to clean the fasta files. only one word in the header is allowed.!!!!
 
 sed 's/^\(>[^ ]*\).*/\1/' ../refs/hairpin_cqu.fa > ../refs/hairpin_cqu_clean.fa
 sed 's/^\(>[^ ]*\).*/\1/' ../refs/hairpin.fa > ../refs/hairpin_clean.fa
+
+### I encounter an efficiency problem, so now I have to go back to the trimming step and keep only sequences 18-30nt long
+Lets go back for a moment and change accordingly
+```
+#Modify files product of original trimming
+zcat trim/CT-1_trimmed.fastq.gz | awk 'NR%4==1{h=$0} NR%4==2{s=$0} NR%4==3{p=$0} NR%4==0{q=$0; if(length(s)>=18 && length(s)<=30) print h"\n"s"\n"p"\n"q}' | gzip > trim/CT-1_trimmed2.fastq.gz
+
+
+
+
+```
+I need to modify the cutadapt script.... Lets make it as trim2. The older script will be kept just as record and eventually deleted when the new pipeline works
+
+cutadapt -j 8 -q 20 -e 0.1 --trimmed-only -a AGATCGGAAGAGC -m 18 -M 30 -o trim2/$(SRR)_trimmed.fastq.gz reads/$(SRR).fastq.gz
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 # Clean mature miRNAs
 sed 's/^\(>[^ ]*\).*/\1/' ../refs/mature_cqu.fa > ../refs/mature_cqu_clean.fa
@@ -621,3 +774,10 @@ grep -A1 "^>cqu" hairpin_clean.fa > hairpin_cqu_clean.fa
 seqkit seq -m 17 -g -v CT-2.merged.fa > CT-2.merged.filtered.fa
 
 miRDeep2.pl ../merged_reads/CT-2.merged.filtered.fa ../refs/Culex_tarsalis_clean.fa ../arf/CT-2.arf none ../refs/mature_cqu_clean.fa ../refs/hairpin_cqu_clean.fa -t cta > ../mirna/CT-2_mirdeep2.log 2>&1
+
+
+
+
+
+
+Important: I ran the mirdeep2 pipeline in the pooled fastq files for the purpose of miRNA discovery. I ran one without randfold (-c ; mirna_results_16_03_2026_t_14_21_14all_samples) and one with it (run_16_03_2026_t_16_00_34all_samples).  

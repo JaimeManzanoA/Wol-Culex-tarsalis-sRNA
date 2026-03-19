@@ -8,7 +8,7 @@ REF1 = refs/refs_culex_tarsalis/$(ACC).fa
 GFF = refs/$(ACC).gff
 GTF = refs/$(ACC).gtf
 R1 = trim/$(SRR)_trimmed.fastq.gz
-R2 = trim2/$(SRR)_trimmed.fastq.gz
+R2 = trim2/$(SRR)_trimmed_trimmed.fq.gz
 BAM = bam/$(SRR).bam
 BAM2 = bam2/$(SRR).bam
 NA1 = NA_Cu/$(SRR)_unmapped.fq.gz
@@ -19,27 +19,6 @@ CON = viruses/phylo/MA/$(VIR)
 MOD = model
 TYPE = CT
 
-#######Name of the samples for contig assembly
-
-
-V1 = KWNR_S148_unmapped_trimmed.fq.gz
-V2 = P10_S8_unmapped_trimmed.fq.gz
-V3 = P11_S13_unmapped_trimmed.fq.gz
-V4 = P12_S9_unmapped_trimmed.fq.gz
-V5 = P13_S14_unmapped_trimmed.fq.gz
-V6 = P14_S10_unmapped_trimmed.fq.gz
-V7 = P15_S15_unmapped_trimmed.fq.gz
-V8 = P16_S16_unmapped_trimmed.fq.gz
-V9 = P17_S17_unmapped_trimmed.fq.gz
-V10 = P1_S45_unmapped_trimmed.fq.gz
-V11 = P2_S46_unmapped_trimmed.fq.gz
-V12 = P3_S47_unmapped_trimmed.fq.gz
-V13 = P4_S4_unmapped_trimmed.fq.gz
-V14 = P5_S11_unmapped_trimmed.fq.gz
-V15 = P6_S5_unmapped_trimmed.fq.gz
-V16 = P7_S6_unmapped_trimmed.fq.gz
-V17 = P8_S7_unmapped_trimmed.fq.gz
-V18 = P9_S12_unmapped_trimmed.fq.gz
 
 
 
@@ -82,6 +61,7 @@ folders:
 	mkdir -p stats
 	mkdir -p profiles
 	mkdir -p final_contigs
+	mkdir -p arf
 
 #quality check of reads with fastqc
 fastqc: folders
@@ -99,13 +79,15 @@ trim: folders
 	cutadapt -j 8 --minimum-length=15 -e 0.1 --trimmed-only -a AGATCGGAAGAGC -o trim/$(SRR)_trimmed.fastq.gz reads/$(SRR).fastq.gz
 
 #OLD version!!!   :     trim_galore -o trim/ -j 8 --gzip --length 15 reads/$(SRR).fastq.gz
-
-
+## Run trim galore over the previous trimmed files. Mostly for QC
+trim2: folders	
+	cutadapt -j 8 -q 20 -e 0.1 --trimmed-only -a AGATCGGAAGAGC -m 18 -M 25 -o trim2/$(SRR)_trimmed.fastq.gz reads/$(SRR).fastq.gz
+#	trim_galore -o trim2/ -j 8 --gzip --length 15 trim/$(SRR)_trimmed.fastq.gz
 
 #these are gonna be the ones for alignment to contigs. I should o this in the UMMAPED reads.
-trim2: folders	
-	zcat NA_ba/$(SRR)_unmapped.fq.gz | awk '{if(NR%4==1) id=$$0; else if(NR%4==2) {seq=$$0; l=length($$0)} else if(NR%4==3) plus=$$0; else if(NR%4==0) {q=$$0; if(l>=15 && l<=30) {print id; print seq; print plus; print q}}}' > trim2/$(SRR).fq
-	gzip trim2/$(SRR).fq
+#trim2: folders	
+#	zcat NA_ba/$(SRR)_unmapped.fq.gz | awk '{if(NR%4==1) id=$$0; else if(NR%4==2) {seq=$$0; l=length($$0)} else if(NR%4==3) plus=$$0; else if(NR%4==0) {q=$$0; if(l>=15 && l<=30) {print id; print seq; print plus; print q}}}' > trim2/$(SRR).fq
+#	gzip trim2/$(SRR).fq
 #trim_galore -o trim2/ -j 4 --gzip --length 20 --max_length 30 NA_Cu/$(SRR)_unmapped.fq.gz
 
 #qc of the trimmed reads
@@ -132,6 +114,7 @@ index:
  #   samtools view -bS - > $(BAM)
 #	samtools view -b -f 4 $(BAM) | bedtools bamtofastq -i - -fq - | gzip -c > $(NA1)
 
+#### Remember that here I am storing the new files in NA_Cu. So I must use either align or align2
 align:
 	bowtie2 -t -p 8 -q --mm -N 0 -x $(REF1) -U $(R1) | samtools view -bS - > $(BAM)
 	samtools view -b -f 4 $(BAM) > bam/$(SRR)_unmapped.bam
@@ -141,11 +124,17 @@ align:
 #rm bam/$(SRR)_unmapped.bam
 
 ################################Must delete later, it is just for testing the library sizes.
-align2:
-	bowtie2 -t -p 8 -q --mm -N 0 -x $(REF1) -U $(R1) | samtools view -bS - > $(BAM)
+align2: folders
+	bowtie2 -t -p 8 -q --mm -N 0 -x $(REF1) -U $(R2) | samtools view -bS - > $(BAM)
 	samtools view -b -f 4 $(BAM) > bam/$(SRR)_unmapped.bam
-	bedtools bamtofastq -i bam/$(SRR)_unmapped.bam -fq NA_Cu2/$(SRR)_unmapped.fq
+	samtools fastq bam/$(SRR)_unmapped.bam > NA_Cu2/$(SRR)_unmapped.fq
 	gzip NA_Cu2/$(SRR)_unmapped.fq
+	
+        
+#	bowtie2 -t -p 8 -q --mm -N 0 -x $(REF1) -U $(R1) | samtools view -bS - > $(BAM)
+#	samtools view -b -f 4 $(BAM) > bam/$(SRR)_unmapped.bam
+#	bedtools bamtofastq -i bam/$(SRR)_unmapped.bam -fq NA_Cu2/$(SRR)_unmapped.fq
+#	gzip NA_Cu2/$(SRR)_unmapped.fq
 
 #rm bam/$(SRR)_unmapped.bam
 ######Need to change this in the align script, but for now I keep it separate. The important is that this one works.!!   It is changed now!! :D
