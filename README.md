@@ -613,7 +613,7 @@ collapse_reads_md.pl CT-wMel-3.fa MEC > CT-wMel-3.merged.fa
 bowtie-build Culex_tarsalis.fa Culex_tarsalis
 ``` 
 
-## Remember to instal the mirdeep2
+## Remember to install the mirdeep2
 For this, I need to create an environment called mirdeep2
 
 ```
@@ -736,6 +736,39 @@ zcat trim/CT-1_trimmed.fastq.gz | awk 'NR%4==1{h=$0} NR%4==2{s=$0} NR%4==3{p=$0}
 I need to modify the cutadapt script.... Lets make it as trim2. The older script will be kept just as record and eventually deleted when the new pipeline works
 
 cutadapt -j 8 -q 20 -e 0.1 --trimmed-only -a AGATCGGAAGAGC -m 18 -M 30 -o trim2/$(SRR)_trimmed.fastq.gz reads/$(SRR).fastq.gz
+
+
+# New approach, map everything at the same time using the built flags in mirdeep2
+
+
+# Run mapper.pl and mirdeep2.pl in all the samples at the same time (recomemded by the author (?))
+
+mapper.pl config.txt -d -e -h -i -j -m -l 18 -r 10 -n -p ../refs/refs_culex_tarsalis/Culex_tarsalis_clean -s reads.fa -t reads_vs_genome.arf
+
+### This is how the config.tct file looks like
+
+
+
+CT-1_trimmed.fastq ct1
+CT-3_trimmed.fastq ct2
+CT-2_trimmed.fastq ct3
+CT-wMel-1_trimmed.fastq wm1
+CT-wMel-2_trimmed.fastq wm2
+CT-wMel-3_trimmed.fastq wm3
+CT-wAlbB-1_trimmed.fastq wa1
+CT-wAlbB-2_trimmed.fastq wa2
+CT-wAlbB-3_trimmed.fastq wa3
+
+## mirdeep2 script
+
+miRDeep2.pl reads.fa ../refs/refs_culex_tarsalis/Culex_tarsalis_clean.fa reads_vs_genome.arf none ../refs/mosquito_mature_clean.fa none -z all_libraries -a 5
+
+
+
+
+
+
+
 
 
 
