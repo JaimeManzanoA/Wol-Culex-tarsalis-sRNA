@@ -14,7 +14,7 @@ salloc -N 1 -n 4 --mem-per-cpu=8gb -t 6:00:00
 #for alignment
 salloc -N 1 -n 8 --mem-per-cpu=8gb -t 6:00:00
 
-ssh -Y jmm9413@submit.hpc.psu.edu
+ssh -Y $USER@submit.hpc.psu.edu
 ``` 
 
 #####################################
